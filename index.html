@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مرحال جو - MIRHAL GO</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTUlSSEFMIEdPIC0g2YXYsdmH2KfZhCDYrNmIIiwic2hvcnRfbmFtZSI6Ik1JUkhBTCBHTyIsInN0YXJ0X3VybCI6Ii8iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjZmZmZmZmIiwidGhlbWVfY29sb3IiOiIjNUQ1Q0RFIiwiaWNvbnMiOlt7InNyYyI6ImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjNhV1IwYUQwaU1USTRJaUJvWldsbmFIUTlJakV5T0NJZ2RtbGxkMEp2ZUQwaU1DQXdJREV5T0NBeU9EZ2lJSGh0Ykc1elBTSm9kSFJ3T2k4dmQzZDNMbmN6TG05eVp5OHlNREF3TDNOMlp5SStQR2xqYjI0Z2FYUnBZMjl1UGp3aVExUkJWRUVzVTJGc1pXUWdQaUJIVGtkSFIwbENJRGRJWWtGQlFrRkJRVUZCVFVWU1EwRkJRVVpJUWtGQlFVUklSMEZCUVVKSFIwRkJRVUp3VDBGQlFVTnVaMlZVUVVGQlFXOW5lWElrYmpoREppbDFLMlNpT1NCamVXRjZVV1JsU2k0cklGUGJjM3AwYlhONGVsZFBZME55YzFGVGVuUnZWMU5OZG1oMVoxWnNOazVhTnpReGRWcFFUWHAxUld4ak9EWTRPR0J5WkdGbE5YQXNRazFLYWprd09YaG1jM0YwTkdSeVRHTkJTMjU1VVVreGFuSkdSSFozUW1OelFYa2hJVVJCUVVKUVNVUkJhWFZ0WlVSd1NIb3VZVnBOWVhJPSIsInR5cGUiOiJpbWFnZS9zdmcreG1sIiwic2l6ZXMiOiJhbnkifV19">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#5D5CDE',
+                        secondary: '#f8fafc'
+                    },
+                    fontFamily: {
+                        'arabic': ['Cairo', 'Arial', 'sans-serif'],
+                        'english': ['Inter', 'Arial', 'sans-serif']
+                    }
+                }
+            },
+            darkMode: 'class'
+        }
+    </script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet Routing Machine -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .arabic { font-family: 'Cairo', Arial, sans-serif; }
+        .english { font-family: 'Inter', Arial, sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-in-right { animation: slideInRight 0.3s ease-out; }
+        @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .btn-bounce:active { transform: scale(0.95); }
+        .loading-spinner { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #5D5CDE; border-radius: 3px; }
+        
+        /* Map container */
+        .map-container { height: 300px; width: 100%; border-radius: 12px; overflow: hidden; }
+        
+        /* RTL/LTR Support */
+        .rtl { direction: rtl; }
+        .ltr { direction: ltr; }
+        
+        /* Vehicle icons */
+        .vehicle-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #5D5CDE, #8B7BDE);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            transition: all 0.3s ease;
+        }
+        .vehicle-icon:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(93, 92, 222, 0.3); }
+        .vehicle-icon.selected { background: linear-gradient(135deg, #4f46e5, #7c3aed); transform: scale(1.05); }
+        
+        .screen { display: none; }
+        .screen.active { display: block; }
+    </style>
+</head>
+<body class="bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all duration-300">
+    
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="fixed inset-0 bg-white dark:bg-gray-900 flex items-center justify-center z-50">
+        <div class="text-center">
+            <div class="loading-spinner text-primary text-4xl mb-4">
+                <i class="fas fa-route"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-primary mb-2">مرحال جو</h2>
+            <p class="text-gray-600 dark:text-gray-400">جاري التحميل...</p>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app" class="min-h-screen hidden">
+        
+        <!-- Header -->
+        <header class="bg-white dark:bg-gray-800 shadow-lg sticky top-0 z-40">
+            <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-3 space-x-reverse">
+                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center text-white">
+                        <i class="fas fa-route text-lg"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-primary">مرحال جو</h1>
+                </div>
+                
+                <div class="flex items-center space-x-3 space-x-reverse">
+                    <!-- Language Toggle -->
+                    <button id="langToggle" class="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                        <i class="fas fa-language text-gray-600 dark:text-gray-300"></i>
+                    </button>
+                    
+                    <!-- Dark Mode Toggle -->
+                    <button id="darkModeToggle" class="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                        <i class="fas fa-moon dark:hidden text-gray-600"></i>
+                        <i class="fas fa-sun hidden dark:block text-gray-300"></i>
+                    </button>
+                    
+                    <!-- Back Button -->
+                    <button id="backBtn" class="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors hidden">
+                        <i class="fas fa-arrow-right text-gray-600 dark:text-gray-300"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Screen Container -->
+        <main id="screenContainer" class="container mx-auto px-4 py-6 pb-20">
+            
+            <!-- Language Selection Screen -->
+            <div id="languageScreen" class="screen active fade-in">
+                <div class="max-w-md mx-auto text-center">
+                    <div class="mb-8">
+                        <div class="w-24 h-24 bg-primary rounded-full flex items-center justify-center text-white text-4xl mx-auto mb-4">
+                            <i class="fas fa-route"></i>
+                        </div>
+                        <h1 class="text-3xl font-bold text-primary mb-2">مرحال جو</h1>
+                        <p class="text-gray-600 dark:text-gray-400">MIRHAL GO</p>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <button onclick="selectLanguage('ar')" class="w-full p-4 bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-600 rounded-xl hover:border-primary transition-all duration-300 flex items-center justify-center space-x-3 space-x-reverse btn-bounce">
+                            <i class="fas fa-globe text-primary text-xl"></i>
+                            <span class="text-lg font-semibold">اللغة العربية</span>
+                        </button>
+                        
+                        <button onclick="selectLanguage('en')" class="w-full p-4 bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-600 rounded-xl hover:border-primary transition-all duration-300 flex items-center justify-center space-x-3 btn-bounce">
+                            <i class="fas fa-globe text-primary text-xl"></i>
+                            <span class="text-lg font-semibold">English Language</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Auth Screen -->
+            <div id="authScreen" class="screen">
+                <div class="max-w-md mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl font-bold mb-2" data-ar="أهلاً بك في مرحال جو" data-en="Welcome to MIRHAL GO">أهلاً بك في مرحال جو</h2>
+                        <p class="text-gray-600 dark:text-gray-400" data-ar="اختر طريقة الدخول" data-en="Choose your access method">اختر طريقة الدخول</p>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <button onclick="showScreen('registerForm')" class="w-full p-4 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all duration-300 font-semibold btn-bounce">
+                            <span data-ar="إنشاء حساب جديد" data-en="Create New Account">إنشاء حساب جديد</span>
+                        </button>
+                        
+                        <button onclick="showScreen('loginForm')" class="w-full p-4 bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-600 rounded-xl hover:border-primary transition-all duration-300 font-semibold btn-bounce">
+                            <span data-ar="تسجيل الدخول" data-en="Login">تسجيل الدخول</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" class="screen">
+                <div class="max-w-md mx-auto">
+                    <h2 class="text-2xl font-bold mb-6 text-center" data-ar="إنشاء حساب جديد" data-en="Create New Account">إنشاء حساب جديد</h2>
+                    
+                    <form id="registerFormEl" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2" data-ar="الاسم الكامل" data-en="Full Name">الاسم الكامل</label>
+                            <input type="text" name="full_name" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل اسمك الكامل">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2" data-ar="رقم الهاتف" data-en="Phone Number">رقم الهاتف</label>
+                            <input type="tel" name="phone_number" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="01xxxxxxxxx">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2" data-ar="كلمة المرور" data-en="Password">كلمة المرور</label>
+                            <input type="password" name="password" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل كلمة مرور قوية">
+                        </div>
+                        
+                        <button type="submit" class="w-full p-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all duration-300 font-semibold btn-bounce">
+                            <span data-ar="إنشاء الحساب" data-en="Create Account">إنشاء الحساب</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm" class="screen">
+                <div class="max-w-md mx-auto">
+                    <h2 class="text-2xl font-bold mb-6 text-center" data-ar="تسجيل الدخول" data-en="Login">تسجيل الدخول</h2>
+                    
+                    <form id="loginFormEl" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2" data-ar="رقم الهاتف" data-en="Phone Number">رقم الهاتف</label>
+                            <input type="tel" name="phone_number" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="01xxxxxxxxx">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2" data-ar="كلمة المرور" data-en="Password">كلمة المرور</label>
+                            <input type="password" name="password" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل كلمة المرور">
+                        </div>
+                        
+                        <button type="submit" class="w-full p-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all duration-300 font-semibold btn-bounce">
+                            <span data-ar="تسجيل الدخول" data-en="Login">تسجيل الدخول</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- OTP Verification -->
+            <div id="otpScreen" class="screen">
+                <div class="max-w-md mx-auto text-center">
+                    <h2 class="text-2xl font-bold mb-4" data-ar="تأكيد رقم الهاتف" data-en="Phone Verification">تأكيد رقم الهاتف</h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-6" data-ar="أدخل رمز التأكيد المرسل إلى رقمك" data-en="Enter the verification code sent to your number">أدخل رمز التأكيد المرسل إلى رقمك</p>
+                    
+                    <div class="flex justify-center space-x-2 space-x-reverse mb-6">
+                        <input type="text" maxlength="1" class="w-12 h-12 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-lg font-semibold focus:ring-2 focus:ring-primary focus:border-transparent otp-input">
+                        <input type="text" maxlength="1" class="w-12 h-12 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-lg font-semibold focus:ring-2 focus:ring-primary focus:border-transparent otp-input">
+                        <input type="text" maxlength="1" class="w-12 h-12 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-lg font-semibold focus:ring-2 focus:ring-primary focus:border-transparent otp-input">
+                        <input type="text" maxlength="1" class="w-12 h-12 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-lg font-semibold focus:ring-2 focus:ring-primary focus:border-transparent otp-input">
+                        <input type="text" maxlength="1" class="w-12 h-12 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-lg font-semibold focus:ring-2 focus:ring-primary focus:border-transparent otp-input">
+                        <input type="text" maxlength="1" class="w-12 h-12 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-lg font-semibold focus:ring-2 focus:ring-primary focus:border-transparent otp-input">
+                    </div>
+                    
+                    <button onclick="verifyOTP()" class="w-full p-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all duration-300 font-semibold btn-bounce mb-4">
+                        <span data-ar="تأكيد الرمز" data-en="Verify Code">تأكيد الرمز</span>
+                    </button>
+                    
+                    <button onclick="resendOTP()" class="text-primary hover:underline">
+                        <span data-ar="إعادة إرسال الرمز" data-en="Resend Code">إعادة إرسال الرمز</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Service Selection Screen -->
+            <div id="serviceScreen" class="screen">
+                <div class="max-w-2xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-3xl font-bold mb-2" data-ar="اختر الخدمة المناسبة" data-en="Choose Your Service">اختر الخدمة المناسبة</h2>
+                        <p class="text-gray-600 dark:text-gray-400" data-ar="مرحال جو يوفر أفضل خدمات النقل في مصر" data-en="MIRHAL GO provides the best transportation services in Egypt">مرحال جو يوفر أفضل خدمات النقل في مصر</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div onclick="selectService('individuals')" class="bg-white dark:bg-gray-800 p-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-primary transition-all duration-300 cursor-pointer btn-bounce">
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center text-primary text-2xl mx-auto mb-4">
+                                    <i class="fas fa-car"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2" data-ar="نقل الأفراد" data-en="Individual Transport">نقل الأفراد</h3>
+                                <p class="text-gray-600 dark:text-gray-400 text-sm" data-ar="خدمة مخصوص للوصول لأي مكان بأمان وراحة" data-en="Private service to reach anywhere safely and comfortably">خدمة مخصوص للوصول لأي مكان بأمان وراحة</p>
+                            </div>
+                        </div>
+                        
+                        <div onclick="selectService('cargo')" class="bg-white dark:bg-gray-800 p-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-primary transition-all duration-300 cursor-pointer btn-bounce">
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center text-primary text-2xl mx-auto mb-4">
+                                    <i class="fas fa-truck"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2" data-ar="نقل البضائع" data-en="Cargo Transport">نقل البضائع</h3>
+                                <p class="text-gray-600 dark:text-gray-400 text-sm" data-ar="شحن محلي ودولي مع أفضل شركات الشحن" data-en="Local and international shipping with the best shipping companies">شحن محلي ودولي مع أفضل شركات الشحن</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Individual Transport Options -->
+            <div id="individualOptions" class="screen">
+                <div class="max-w-2xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl font-bold mb-2" data-ar="خدمة نقل الأفراد" data-en="Individual Transport Service">خدمة نقل الأفراد</h2>
+                        <p class="text-gray-600 dark:text-gray-400" data-ar="اختر نوع الخدمة المطلوبة" data-en="Choose the type of service you need">اختر نوع الخدمة المطلوبة</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div onclick="selectUserType('driver')" class="bg-white dark:bg-gray-800 p-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-primary transition-all duration-300 cursor-pointer btn-bounce">
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center text-green-600 dark:text-green-400 text-2xl mx-auto mb-4">
+                                    <i class="fas fa-id-card"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2" data-ar="التقديم كسائق" data-en="Apply as Driver">التقديم كسائق</h3>
+                                <p class="text-gray-600 dark:text-gray-400 text-sm" data-ar="انضم إلى فريق السائقين واحصل على دخل ثابت" data-en="Join our driver team and earn steady income">انضم إلى فريق السائقين واحصل على دخل ثابت</p>
+                            </div>
+                        </div>
+                        
+                        <div onclick="selectUserType('passenger')" class="bg-white dark:bg-gray-800 p-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-primary transition-all duration-300 cursor-pointer btn-bounce">
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400 text-2xl mx-auto mb-4">
+                                    <i class="fas fa-search"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2" data-ar="البحث عن رحلة" data-en="Find a Ride">البحث عن رحلة</h3>
+                                <p class="text-gray-600 dark:text-gray-400 text-sm" data-ar="احجز رحلتك بسهولة مع أفضل السائقين" data-en="Book your ride easily with the best drivers">احجز رحلتك بسهولة مع أفضل السائقين</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cargo Service Options -->
+            <div id="cargoOptions" class="screen">
+                <div class="max-w-2xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl font-bold mb-2" data-ar="خدمة نقل البضائع" data-en="Cargo Transport Service">خدمة نقل البضائع</h2>
+                        <p class="text-gray-600 dark:text-gray-400" data-ar="اختر نوع طلبك" data-en="Choose your request type">اختر نوع طلبك</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div onclick="selectCargoUserType('client')" class="bg-white dark:bg-gray-800 p-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-primary transition-all duration-300 cursor-pointer btn-bounce">
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400 text-2xl mx-auto mb-4">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2" data-ar="تقديم طلب كعميل" data-en="Submit as Client">تقديم طلب كعميل</h3>
+                                <p class="text-gray-600 dark:text-gray-400 text-sm" data-ar="أطلب خدمة شحن لبضائعك" data-en="Request shipping service for your goods">أطلب خدمة شحن لبضائعك</p>
+                            </div>
+                        </div>
+                        
+                        <div onclick="selectCargoUserType('company')" class="bg-white dark:bg-gray-800 p-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-primary transition-all duration-300 cursor-pointer btn-bounce">
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center text-green-600 dark:text-green-400 text-2xl mx-auto mb-4">
+                                    <i class="fas fa-building"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2" data-ar="تقديم طلب كشركة" data-en="Submit as Company">تقديم طلب كشركة</h3>
+                                <p class="text-gray-600 dark:text-gray-400 text-sm" data-ar="انضم إلى شبكة شركات الشحن" data-en="Join our shipping companies network">انضم إلى شبكة شركات الشحن</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Local vs International Shipping -->
+            <div id="shippingTypes" class="screen">
+                <div class="max-w-2xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl font-bold mb-2" data-ar="نوع الشحن" data-en="Shipping Type">نوع الشحن</h2>
+                        <p class="text-gray-600 dark:text-gray-400" data-ar="اختر نوع خدمة الشحن المطلوبة" data-en="Choose the type of shipping service needed">اختر نوع خدمة الشحن المطلوبة</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div onclick="selectShippingType('local')" class="bg-white dark:bg-gray-800 p-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-primary transition-all duration-300 cursor-pointer btn-bounce">
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-orange-100 dark:bg-orange-900/30 rounded-full flex items-center justify-center text-orange-600 dark:text-orange-400 text-2xl mx-auto mb-4">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2" data-ar="شحن محلي" data-en="Local Shipping">شحن محلي</h3>
+                                <p class="text-gray-600 dark:text-gray-400 text-sm" data-ar="شحن البضائع داخل مصر" data-en="Shipping goods within Egypt">شحن البضائع داخل مصر</p>
+                            </div>
+                        </div>
+                        
+                        <div onclick="selectShippingType('international')" class="bg-white dark:bg-gray-800 p-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-primary transition-all duration-300 cursor-pointer btn-bounce">
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-purple-100 dark:bg-purple-900/30 rounded-full flex items-center justify-center text-purple-600 dark:text-purple-400 text-2xl mx-auto mb-4">
+                                    <i class="fas fa-globe"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2" data-ar="شحن دولي" data-en="International Shipping">شحن دولي</h3>
+                                <p class="text-gray-600 dark:text-gray-400 text-sm" data-ar="شحن وتخليص جمركي دولي" data-en="International shipping and customs clearance">شحن وتخليص جمركي دولي</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Local Shipping Form -->
+            <div id="localShippingForm" class="screen">
+                <div class="max-w-4xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl font-bold mb-2" data-ar="طلب شحن محلي" data-en="Local Shipping Request">طلب شحن محلي</h2>
+                        <p class="text-gray-600 dark:text-gray-400" data-ar="املأ البيانات التالية لإرسال طلب الشحن" data-en="Fill in the following details to submit your shipping request">املأ البيانات التالية لإرسال طلب الشحن</p>
+                    </div>
+                    
+                    <form id="localShippingFormEl" class="space-y-8">
+                        <!-- Client Information -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">بيانات العميل</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">رقم هاتف للتواصل *</label>
+                                    <input type="tel" name="client_phone" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">رقم هاتف واتساب</label>
+                                    <input type="tel" name="client_whatsapp" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Shipment Details -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">تفاصيل الشحنة</h3>
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">نوع الشحنة *</label>
+                                        <select name="cargo_type" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                            <option value="">اختر نوع الشحنة</option>
+                                            <option value="general_goods">بضائع عامة</option>
+                                            <option value="food">غذائية</option>
+                                            <option value="furniture">أثاث</option>
+                                            <option value="dangerous">مواد خطرة</option>
+                                            <option value="electronics">إلكترونيات</option>
+                                            <option value="other">أخرى</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">عدد القطع / الطرود *</label>
+                                        <input type="number" name="number_of_pieces" required min="1" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">الوصف التفصيلي للشحنة *</label>
+                                    <textarea name="cargo_description" required rows="3" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="اكتب وصف تفصيلي للشحنة"></textarea>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">الوزن الكلي (بالكيلو) *</label>
+                                        <input type="number" name="total_weight" required min="0.1" step="0.1" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">الأبعاد (الطول × العرض × الارتفاع)</label>
+                                        <input type="text" name="dimensions" placeholder="مثال: 100 × 50 × 30 سم" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">قيمة الشحنة (اختياري)</label>
+                                        <input type="number" name="cargo_value" min="0" step="0.01" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-3 space-x-reverse">
+                                    <input type="checkbox" name="is_fragile" id="is_fragile" class="w-5 h-5 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary dark:focus:ring-primary dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                    <label for="is_fragile" class="text-sm font-medium">هل الشحنة قابلة للكسر؟</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pickup Details -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">بيانات التحميل</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">عنوان التحميل التفصيلي *</label>
+                                    <textarea name="pickup_address" required rows="2" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="المحافظة - المدينة - الشارع - رقم المبنى"></textarea>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">تاريخ التحميل المطلوب *</label>
+                                        <input type="date" name="pickup_date" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">وقت التحميل المطلوب *</label>
+                                        <input type="time" name="pickup_time" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-3 space-x-reverse">
+                                    <input type="checkbox" name="needs_loading_workers" id="needs_loading_workers" class="w-5 h-5 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary dark:focus:ring-primary dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                    <label for="needs_loading_workers" class="text-sm font-medium">هل يتطلب عمال تحميل؟</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Delivery Details -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">بيانات التسليم</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">عنوان التسليم التفصيلي *</label>
+                                    <textarea name="delivery_address" required rows="2" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="المحافظة - المدينة - الشارع - رقم المبنى"></textarea>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">تاريخ التسليم المطلوب *</label>
+                                        <input type="date" name="delivery_date" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">وقت التسليم المطلوب *</label>
+                                        <input type="time" name="delivery_time" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-3 space-x-reverse">
+                                    <input type="checkbox" name="needs_unloading_workers" id="needs_unloading_workers" class="w-5 h-5 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary dark:focus:ring-primary dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                    <label for="needs_unloading_workers" class="text-sm font-medium">هل يتطلب عمال تفريغ؟</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Special Requirements -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">متطلبات خاصة</h3>
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">طريقة النقل</label>
+                                        <select name="transport_method" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                            <option value="">اختر طريقة النقل</option>
+                                            <option value="closed">مغلق</option>
+                                            <option value="open">مفتوح</option>
+                                            <option value="refrigerated">مبرد</option>
+                                            <option value="high_roof">سقف عالي</option>
+                                            <option value="container">كونتينر</option>
+                                            <option value="other">أخرى</option>
+                                        </select>
+                                    </div>
+                                    <div class="flex items-center space-x-3 space-x-reverse">
+                                        <input type="checkbox" name="is_urgent" id="is_urgent" class="w-5 h-5 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary dark:focus:ring-primary dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                        <label for="is_urgent" class="text-sm font-medium">هل الشحنة حساسة للوقت (تسليم عاجل)؟</label>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">ملاحظات إضافية</label>
+                                    <textarea name="special_notes" rows="3" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أي ملاحظات أو استفسارات إضافية"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="submit" class="px-8 py-4 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all duration-300 font-semibold text-lg btn-bounce">
+                                إرسال طلب الشحن المحلي
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Ride Booking Screen -->
+            <div id="rideBookingScreen" class="screen">
+                <div class="max-w-6xl mx-auto">
+                    <div class="text-center mb-6">
+                        <h2 class="text-2xl font-bold mb-2" data-ar="حجز رحلة مخصوص" data-en="Book Private Ride">حجز رحلة مخصوص</h2>
+                        <p class="text-gray-600 dark:text-gray-400" data-ar="اختر نقطة الانطلاق والوجهة على الخريطة" data-en="Select pickup and destination points on the map">اختر نقطة الانطلاق والوجهة على الخريطة</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Map Container -->
+                        <div class="lg:col-span-2">
+                            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-600 overflow-hidden">
+                                <div id="rideMap" class="map-container h-96"></div>
+                            </div>
+                        </div>
+
+                        <!-- Ride Details Panel -->
+                        <div class="space-y-6">
+                            <!-- Location Search -->
+                            <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                                <h3 class="text-lg font-semibold mb-4 text-primary">البحث عن الموقع</h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">البحث عن نقطة الانطلاق</label>
+                                        <div class="relative">
+                                            <input type="text" id="pickupSearch" placeholder="اكتب اسم المكان..." class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                            <div id="pickupSearchResults" class="absolute top-full left-0 right-0 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg mt-1 max-h-40 overflow-y-auto hidden z-10"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">البحث عن الوجهة</label>
+                                        <div class="relative">
+                                            <input type="text" id="destinationSearch" placeholder="اكتب اسم المكان..." class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                            <div id="destinationSearchResults" class="absolute top-full left-0 right-0 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg mt-1 max-h-40 overflow-y-auto hidden z-10"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Selected Locations -->
+                            <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                                <h3 class="text-lg font-semibold mb-4 text-primary">المواقع المحددة</h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <div class="flex items-center space-x-2 space-x-reverse mb-2">
+                                            <div class="w-3 h-3 bg-primary rounded-full"></div>
+                                            <span class="text-sm font-medium">نقطة الانطلاق</span>
+                                        </div>
+                                        <p id="pickup-address" class="text-sm text-gray-600 dark:text-gray-400 mb-1">لم يتم التحديد بعد</p>
+                                        <p id="pickup-coords" class="text-xs text-gray-500"></p>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center space-x-2 space-x-reverse mb-2">
+                                            <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                            <span class="text-sm font-medium">الوجهة</span>
+                                        </div>
+                                        <p id="destination-address" class="text-sm text-gray-600 dark:text-gray-400 mb-1">لم يتم التحديد بعد</p>
+                                        <p id="destination-coords" class="text-xs text-gray-500"></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Trip Information -->
+                            <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                                <h3 class="text-lg font-semibold mb-4 text-primary">معلومات الرحلة</h3>
+                                <div class="space-y-3">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-gray-600 dark:text-gray-400">المسافة:</span>
+                                        <span id="route-distance" class="text-sm font-medium">-</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-gray-600 dark:text-gray-400">الوقت المتوقع:</span>
+                                        <span id="route-time" class="text-sm font-medium">-</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-gray-600 dark:text-gray-400">التكلفة المتوقعة:</span>
+                                        <span id="estimated-fare" class="text-lg font-bold text-primary">-</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Vehicle Selection -->
+                            <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                                <h3 class="text-lg font-semibold mb-4 text-primary">نوع المركبة</h3>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="vehicle-option p-3 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:border-primary transition-colors" data-vehicle="sedan">
+                                        <div class="text-center">
+                                            <i class="fas fa-car text-2xl text-primary mb-2"></i>
+                                            <p class="text-sm font-medium">سيدان</p>
+                                            <p class="text-xs text-gray-500">4 مقاعد</p>
+                                        </div>
+                                    </div>
+                                    <div class="vehicle-option p-3 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:border-primary transition-colors" data-vehicle="suv">
+                                        <div class="text-center">
+                                            <i class="fas fa-truck text-2xl text-primary mb-2"></i>
+                                            <p class="text-sm font-medium">SUV</p>
+                                            <p class="text-xs text-gray-500">7 مقاعد</p>
+                                        </div>
+                                    </div>
+                                    <div class="vehicle-option p-3 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:border-primary transition-colors" data-vehicle="suzuki">
+                                        <div class="text-center">
+                                            <i class="fas fa-car-side text-2xl text-primary mb-2"></i>
+                                            <p class="text-sm font-medium">سوزوكي</p>
+                                            <p class="text-xs text-gray-500">اقتصادي</p>
+                                        </div>
+                                    </div>
+                                    <div class="vehicle-option p-3 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:border-primary transition-colors" data-vehicle="hiace">
+                                        <div class="text-center">
+                                            <i class="fas fa-shuttle-van text-2xl text-primary mb-2"></i>
+                                            <p class="text-sm font-medium">هاي ايس</p>
+                                            <p class="text-xs text-gray-500">14 مقعد</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="space-y-3">
+                                <button id="clearMapBtn" class="w-full p-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium">
+                                    مسح الخريطة
+                                </button>
+                                <button id="bookRideBtn" class="w-full p-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                    حجز الرحلة
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Driver Registration Screen -->
+            <div id="driverRegistrationScreen" class="screen">
+                <div class="max-w-4xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl font-bold mb-2">التقديم كسائق</h2>
+                        <p class="text-gray-600 dark:text-gray-400">انضم إلى فريق السائقين واحصل على دخل ثابت</p>
+                    </div>
+                    
+                    <form id="driverRegistrationForm" class="space-y-8">
+                        <!-- Personal Information -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">البيانات الشخصية</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">الاسم الكامل *</label>
+                                    <input type="text" name="full_name" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">رقم الهاتف *</label>
+                                    <input type="tel" name="phone" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">الرقم القومي *</label>
+                                    <input type="text" name="national_id" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">رقم جهة الاتصال في الطوارئ</label>
+                                    <input type="tel" name="emergency_contact" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium mb-2">العنوان</label>
+                                <textarea name="address" rows="2" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- License Information -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">بيانات الرخصة</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">رقم رخصة القيادة *</label>
+                                    <input type="text" name="license_number" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">تاريخ انتهاء الرخصة</label>
+                                    <input type="date" name="license_expiry" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vehicle Information -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">بيانات المركبة</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">نوع المركبة *</label>
+                                    <select name="vehicle_type" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                        <option value="">اختر نوع المركبة</option>
+                                        <option value="sedan">سيدان</option>
+                                        <option value="suv">SUV</option>
+                                        <option value="suzuki">سوزوكي</option>
+                                        <option value="hiace">تويوتا هاي ايس</option>
+                                        <option value="microbus">ميكروباص</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">موديل المركبة *</label>
+                                    <input type="text" name="vehicle_model" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">سنة الصنع *</label>
+                                    <input type="number" name="vehicle_year" required min="2000" max="2025" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">رقم اللوحة *</label>
+                                    <input type="text" name="vehicle_plate" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">لون المركبة</label>
+                                    <input type="text" name="vehicle_color" class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Banking Information -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">البيانات المصرفية</h3>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">رقم الحساب البنكي *</label>
+                                <input type="text" name="bank_account" required class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="submit" class="px-8 py-4 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all duration-300 font-semibold text-lg btn-bounce">
+                                تقديم طلب الانضمام
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Driver Dashboard Screen -->
+            <div id="driverDashboardScreen" class="screen">
+                <div class="max-w-7xl mx-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold">لوحة تحكم السائق</h2>
+                            <p class="text-gray-600 dark:text-gray-400">مرحباً <span id="driverName">السائق</span></p>
+                        </div>
+                        <div class="flex items-center space-x-4 space-x-reverse">
+                            <button id="toggleOnlineBtn" class="px-4 py-2 rounded-lg font-medium transition-colors">
+                                <span id="onlineStatusText">غير متاح</span>
+                            </button>
+                            <button id="driverLogoutBtn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">
+                                تسجيل الخروج
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">رحلات اليوم</p>
+                                    <p id="todayRides" class="text-2xl font-bold text-primary">0</p>
+                                </div>
+                                <i class="fas fa-car text-3xl text-primary opacity-20"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">أرباح اليوم</p>
+                                    <p id="todayEarnings" class="text-2xl font-bold text-green-500">0 جنيه</p>
+                                </div>
+                                <i class="fas fa-money-bill text-3xl text-green-500 opacity-20"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">التقييم</p>
+                                    <p id="driverRating" class="text-2xl font-bold text-yellow-500">5.0</p>
+                                </div>
+                                <i class="fas fa-star text-3xl text-yellow-500 opacity-20"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">ساعات العمل</p>
+                                    <p id="hoursOnline" class="text-2xl font-bold text-blue-500">0 ساعة</p>
+                                </div>
+                                <i class="fas fa-clock text-3xl text-blue-500 opacity-20"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Pending Rides -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">الرحلات المتاحة</h3>
+                            <div id="pendingRidesList" class="space-y-4">
+                                <p class="text-gray-500 text-center py-8">لا توجد رحلات متاحة حالياً</p>
+                            </div>
+                        </div>
+
+                        <!-- Recent Rides -->
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <h3 class="text-lg font-semibold mb-4 text-primary">الرحلات الأخيرة</h3>
+                            <div id="recentRidesList" class="space-y-4">
+                                <p class="text-gray-500 text-center py-8">لا توجد رحلات سابقة</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Leaflet JS for Maps -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet Routing Machine -->
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <!-- Map functionality -->
+    <script src="map.js"></script>
+    
+    <script>
+        // Global variables
+        let currentLanguage = 'ar';
+        let currentUser = null;
+        let currentScreen = 'languageScreen';
+        let pendingPhoneNumber = null;
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Hide loading screen after 2 seconds
+            setTimeout(() => {
+                document.getElementById('loadingScreen').classList.add('hidden');
+                document.getElementById('app').classList.remove('hidden');
+            }, 2000);
+
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Setup OTP inputs
+            setupOTPInputs();
+        });
+
+        function setupEventListeners() {
+            // Register form
+            document.getElementById('registerFormEl').addEventListener('submit', handleRegister);
+            
+            // Login form
+            document.getElementById('loginFormEl').addEventListener('submit', handleLogin);
+            
+            // Local shipping form
+            document.getElementById('localShippingFormEl').addEventListener('submit', handleLocalShipping);
+            
+            // Dark mode toggle
+            document.getElementById('darkModeToggle').addEventListener('click', toggleDarkMode);
+            
+            // Back button
+            document.getElementById('backBtn').addEventListener('click', goBack);
+        }
+
+        function setupOTPInputs() {
+            const otpInputs = document.querySelectorAll('.otp-input');
+            otpInputs.forEach((input, index) => {
+                input.addEventListener('input', function(e) {
+                    if (e.target.value.length === 1 && index < otpInputs.length - 1) {
+                        otpInputs[index + 1].focus();
+                    }
+                });
+                
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Backspace' && e.target.value === '' && index > 0) {
+                        otpInputs[index - 1].focus();
+                    }
+                });
+            });
+        }
+
+        function showScreen(screenId) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Show target screen
+            document.getElementById(screenId).classList.add('active');
+            currentScreen = screenId;
+            
+            // Update back button visibility
+            const backBtn = document.getElementById('backBtn');
+            if (screenId === 'languageScreen') {
+                backBtn.classList.add('hidden');
+            } else {
+                backBtn.classList.remove('hidden');
+            }
+        }
+
+        function selectLanguage(lang) {
+            currentLanguage = lang;
+            showScreen('authScreen');
+        }
+
+        function selectService(service) {
+            if (service === 'individuals') {
+                showScreen('individualOptions');
+            } else if (service === 'cargo') {
+                showScreen('cargoOptions');
+            }
+        }
+
+        function selectUserType(type) {
+            if (type === 'driver') {
+                showSuccessModal('سيتم إضافة نموذج التقديم للسائقين قريباً');
+            } else if (type === 'passenger') {
+                showScreen('rideBookingScreen');
+                // Initialize map when showing ride booking screen
+                setTimeout(() => {
+                    if (!mirhalMap) {
+                        mirhalMap = new MirhalMap();
+                        mirhalMap.initMap('rideMap');
+                        setupRideBookingEventListeners();
+                    }
+                }, 100);
+            }
+        }
+
+        function selectCargoUserType(type) {
+            if (type === 'client') {
+                showScreen('shippingTypes');
+            } else if (type === 'company') {
+                showSuccessModal('سيتم إضافة نموذج التقديم للشركات قريباً');
+            }
+        }
+
+        function selectShippingType(type) {
+            if (type === 'local') {
+                showScreen('localShippingForm');
+            } else if (type === 'international') {
+                showSuccessModal('سيتم إضافة نموذج الشحن الدولي قريباً');
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = {
+                full_name: formData.get('full_name'),
+                phone_number: formData.get('phone_number'),
+                password: formData.get('password')
+            };
+
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    pendingPhoneNumber = data.phone_number;
+                    showScreen('otpScreen');
+                    showSuccessModal('تم إرسال رمز التأكيد إلى رقم هاتفك');
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ أثناء التسجيل');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = {
+                phone_number: formData.get('phone_number'),
+                password: formData.get('password')
+            };
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    currentUser = result.user;
+                    showScreen('serviceScreen');
+                    showSuccessModal('تم تسجيل الدخول بنجاح');
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ أثناء تسجيل الدخول');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        async function verifyOTP() {
+            const otpInputs = document.querySelectorAll('.otp-input');
+            const otpCode = Array.from(otpInputs).map(input => input.value).join('');
+            
+            if (otpCode.length !== 6) {
+                showErrorModal('يرجى إدخال رمز التأكيد كاملاً');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/verify-otp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        phone_number: pendingPhoneNumber,
+                        otp_code: otpCode
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    currentUser = result.user;
+                    showScreen('serviceScreen');
+                    showSuccessModal('تم تأكيد رقم الهاتف بنجاح');
+                } else {
+                    showErrorModal(result.error || 'رمز التأكيد غير صحيح');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        async function resendOTP() {
+            if (!pendingPhoneNumber) {
+                showErrorModal('حدث خطأ، يرجى المحاولة مرة أخرى');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/resend-otp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        phone_number: pendingPhoneNumber
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccessModal('تم إعادة إرسال رمز التأكيد');
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ أثناء إعادة الإرسال');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        async function handleLocalShipping(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            
+            // Combine date and time fields
+            const pickupDateTime = formData.get('pickup_date') + ' ' + formData.get('pickup_time');
+            const deliveryDateTime = formData.get('delivery_date') + ' ' + formData.get('delivery_time');
+            
+            const data = {
+                client_phone: formData.get('client_phone'),
+                client_whatsapp: formData.get('client_whatsapp'),
+                cargo_type: formData.get('cargo_type'),
+                cargo_description: formData.get('cargo_description'),
+                number_of_pieces: parseInt(formData.get('number_of_pieces')),
+                total_weight: parseFloat(formData.get('total_weight')),
+                dimensions: formData.get('dimensions'),
+                is_fragile: formData.has('is_fragile'),
+                cargo_value: formData.get('cargo_value') ? parseFloat(formData.get('cargo_value')) : null,
+                pickup_address: formData.get('pickup_address'),
+                pickup_date: pickupDateTime,
+                needs_loading_workers: formData.has('needs_loading_workers'),
+                delivery_address: formData.get('delivery_address'),
+                delivery_date: deliveryDateTime,
+                needs_unloading_workers: formData.has('needs_unloading_workers'),
+                transport_method: formData.get('transport_method'),
+                is_urgent: formData.has('is_urgent'),
+                special_notes: formData.get('special_notes')
+            };
+
+            try {
+                const response = await fetch('/api/shipping/request-local-shipping', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccessModal('تم إرسال طلب الشحن المحلي بنجاح. سيتم التواصل معك خلال 24 ساعة عمل.');
+                    e.target.reset();
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ أثناء إرسال الطلب');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        function goBack() {
+            // Simple back navigation logic
+            const backMap = {
+                'authScreen': 'languageScreen',
+                'registerForm': 'authScreen',
+                'loginForm': 'authScreen',
+                'otpScreen': 'registerForm',
+                'serviceScreen': 'authScreen',
+                'individualOptions': 'serviceScreen',
+                'cargoOptions': 'serviceScreen',
+                'shippingTypes': 'cargoOptions',
+                'localShippingForm': 'shippingTypes',
+                'rideBookingScreen': 'individualOptions'
+            };
+            
+            const previousScreen = backMap[currentScreen];
+            if (previousScreen) {
+                showScreen(previousScreen);
+            }
+        }
+
+        function showSuccessModal(message) {
+            alert('✅ ' + message);
+        }
+
+        function showErrorModal(message) {
+            alert('❌ ' + message);
+        }
+
+        // Ride booking functionality
+        function setupRideBookingEventListeners() {
+            // Location search functionality
+            const pickupSearch = document.getElementById('pickupSearch');
+            const destinationSearch = document.getElementById('destinationSearch');
+            
+            if (pickupSearch) {
+                pickupSearch.addEventListener('input', debounce((e) => {
+                    handleLocationSearch(e.target.value, 'pickup');
+                }, 300));
+            }
+            
+            if (destinationSearch) {
+                destinationSearch.addEventListener('input', debounce((e) => {
+                    handleLocationSearch(e.target.value, 'destination');
+                }, 300));
+            }
+
+            // Clear map button
+            const clearMapBtn = document.getElementById('clearMapBtn');
+            if (clearMapBtn) {
+                clearMapBtn.addEventListener('click', () => {
+                    if (mirhalMap) {
+                        mirhalMap.clearRoute();
+                        document.getElementById('pickupSearch').value = '';
+                        document.getElementById('destinationSearch').value = '';
+                        updateBookRideButton();
+                    }
+                });
+            }
+
+            // Book ride button
+            const bookRideBtn = document.getElementById('bookRideBtn');
+            if (bookRideBtn) {
+                bookRideBtn.addEventListener('click', handleBookRide);
+            }
+
+            // Vehicle selection
+            const vehicleOptions = document.querySelectorAll('.vehicle-option');
+            vehicleOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    // Remove selected class from all options
+                    vehicleOptions.forEach(opt => opt.classList.remove('border-primary', 'bg-primary/10'));
+                    // Add selected class to clicked option
+                    option.classList.add('border-primary', 'bg-primary/10');
+                    updateBookRideButton();
+                });
+            });
+        }
+
+        async function handleLocationSearch(query, type) {
+            if (query.length < 3) {
+                hideSearchResults(type);
+                return;
+            }
+
+            if (mirhalMap) {
+                const results = await mirhalMap.searchLocation(query);
+                showSearchResults(results, type);
+            }
+        }
+
+        function showSearchResults(results, type) {
+            const resultsContainer = document.getElementById(`${type}SearchResults`);
+            if (!resultsContainer) return;
+
+            if (results.length === 0) {
+                resultsContainer.classList.add('hidden');
+                return;
+            }
+
+            resultsContainer.innerHTML = results.map(result => 
+                `<div class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-200 dark:border-gray-600 last:border-b-0" 
+                     onclick="selectSearchResult(${result.lat}, ${result.lng}, '${type}', '${result.name.replace(/'/g, "\\'")}')">
+                    <div class="text-sm font-medium">${result.name}</div>
+                </div>`
+            ).join('');
+
+            resultsContainer.classList.remove('hidden');
+        }
+
+        function hideSearchResults(type) {
+            const resultsContainer = document.getElementById(`${type}SearchResults`);
+            if (resultsContainer) {
+                resultsContainer.classList.add('hidden');
+            }
+        }
+
+        function selectSearchResult(lat, lng, type, name) {
+            if (mirhalMap) {
+                mirhalMap.setLocationFromSearch(lat, lng, type);
+            }
+            
+            // Update search input
+            const searchInput = document.getElementById(`${type}Search`);
+            if (searchInput) {
+                searchInput.value = name;
+            }
+            
+            hideSearchResults(type);
+            updateBookRideButton();
+        }
+
+        function updateBookRideButton() {
+            const bookRideBtn = document.getElementById('bookRideBtn');
+            if (!bookRideBtn) return;
+
+            const hasPickup = mirhalMap && mirhalMap.pickupLocation;
+            const hasDestination = mirhalMap && mirhalMap.destinationLocation;
+            const hasVehicle = document.querySelector('.vehicle-option.border-primary');
+
+            if (hasPickup && hasDestination && hasVehicle) {
+                bookRideBtn.disabled = false;
+                bookRideBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                bookRideBtn.disabled = true;
+                bookRideBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        async function handleBookRide() {
+            if (!mirhalMap) return;
+
+            const rideData = mirhalMap.getRideRequestData();
+            const selectedVehicle = document.querySelector('.vehicle-option.border-primary');
+            
+            if (!rideData || !selectedVehicle) {
+                showErrorModal('يرجى تحديد نقطة الانطلاق والوجهة ونوع المركبة');
+                return;
+            }
+
+            const vehicleType = selectedVehicle.getAttribute('data-vehicle');
+            
+            const requestData = {
+                ...rideData,
+                vehicle_type: vehicleType,
+                passenger_id: currentUser?.id
+            };
+
+            try {
+                const response = await fetch('/api/rides/request-ride', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccessModal('تم إرسال طلب الرحلة بنجاح! سيتم التواصل معك قريباً.');
+                    // Reset the form
+                    mirhalMap.clearRoute();
+                    document.getElementById('pickupSearch').value = '';
+                    document.getElementById('destinationSearch').value = '';
+                    document.querySelectorAll('.vehicle-option').forEach(opt => 
+                        opt.classList.remove('border-primary', 'bg-primary/10')
+                    );
+                    updateBookRideButton();
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ أثناء إرسال طلب الرحلة');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        // Utility function for debouncing
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+    </script>
+</body>
+</html>
+
+
+        // Driver functionality
+        function setupDriverEventListeners() {
+            // Driver registration form
+            const driverRegistrationForm = document.getElementById('driverRegistrationForm');
+            if (driverRegistrationForm) {
+                driverRegistrationForm.addEventListener('submit', handleDriverRegistration);
+            }
+
+            // Driver dashboard buttons
+            const toggleOnlineBtn = document.getElementById('toggleOnlineBtn');
+            if (toggleOnlineBtn) {
+                toggleOnlineBtn.addEventListener('click', toggleDriverOnlineStatus);
+            }
+
+            const driverLogoutBtn = document.getElementById('driverLogoutBtn');
+            if (driverLogoutBtn) {
+                driverLogoutBtn.addEventListener('click', handleDriverLogout);
+            }
+        }
+
+        async function handleDriverRegistration(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = {
+                full_name: formData.get('full_name'),
+                phone: formData.get('phone'),
+                national_id: formData.get('national_id'),
+                license_number: formData.get('license_number'),
+                license_expiry: formData.get('license_expiry'),
+                vehicle_type: formData.get('vehicle_type'),
+                vehicle_model: formData.get('vehicle_model'),
+                vehicle_year: formData.get('vehicle_year'),
+                vehicle_plate: formData.get('vehicle_plate'),
+                vehicle_color: formData.get('vehicle_color'),
+                bank_account: formData.get('bank_account'),
+                emergency_contact: formData.get('emergency_contact'),
+                address: formData.get('address')
+            };
+
+            try {
+                const response = await fetch('/api/driver/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccessModal(result.message);
+                    showScreen('authScreen');
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ أثناء التسجيل');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        async function handleDriverLogin(phone, licenseNumber) {
+            try {
+                const response = await fetch('/api/driver/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        phone: phone,
+                        license_number: licenseNumber
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    currentDriver = result.driver;
+                    showScreen('driverDashboardScreen');
+                    showSuccessModal(result.message);
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ أثناء تسجيل الدخول');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        async function loadDriverDashboard() {
+            try {
+                const response = await fetch('/api/driver/dashboard', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    updateDriverDashboard(result);
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ في تحميل البيانات');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        function updateDriverDashboard(data) {
+            // Update driver info
+            document.getElementById('driverName').textContent = data.driver_info.name;
+            
+            // Update stats
+            document.getElementById('todayRides').textContent = data.today_stats.rides_count;
+            document.getElementById('todayEarnings').textContent = data.today_stats.earnings + ' جنيه';
+            document.getElementById('driverRating').textContent = data.driver_info.rating;
+            document.getElementById('hoursOnline').textContent = data.today_stats.hours_online + ' ساعة';
+
+            // Update online status button
+            const toggleBtn = document.getElementById('toggleOnlineBtn');
+            const statusText = document.getElementById('onlineStatusText');
+            
+            if (data.driver_info.is_online) {
+                toggleBtn.className = 'px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors';
+                statusText.textContent = 'متاح';
+            } else {
+                toggleBtn.className = 'px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors';
+                statusText.textContent = 'غير متاح';
+            }
+
+            // Update pending rides
+            updatePendingRides(data.pending_rides);
+            
+            // Update recent rides
+            updateRecentRides(data.recent_rides);
+        }
+
+        function updatePendingRides(rides) {
+            const container = document.getElementById('pendingRidesList');
+            
+            if (rides.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-8">لا توجد رحلات متاحة حالياً</p>';
+                return;
+            }
+
+            container.innerHTML = rides.map(ride => `
+                <div class="p-4 border border-gray-200 dark:border-gray-600 rounded-lg">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium">من: ${ride.pickup_address}</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">إلى: ${ride.destination_address}</p>
+                        </div>
+                        <span class="text-lg font-bold text-primary">${ride.estimated_fare}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm text-gray-500 mb-3">
+                        <span>المسافة: ${ride.distance} كم</span>
+                        <span>${new Date(ride.created_at).toLocaleTimeString('ar-EG')}</span>
+                    </div>
+                    <button onclick="acceptRide(${ride.id})" class="w-full py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">
+                        قبول الرحلة
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function updateRecentRides(rides) {
+            const container = document.getElementById('recentRidesList');
+            
+            if (rides.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-8">لا توجد رحلات سابقة</p>';
+                return;
+            }
+
+            container.innerHTML = rides.map(ride => `
+                <div class="p-4 border border-gray-200 dark:border-gray-600 rounded-lg">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium">${ride.pickup_address}</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">${ride.destination_address}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-lg font-bold text-green-500">${ride.fare} جنيه</span>
+                            <p class="text-xs text-gray-500">${getStatusText(ride.status)}</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500">${new Date(ride.completed_at).toLocaleString('ar-EG')}</p>
+                </div>
+            `).join('');
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'completed': 'مكتملة',
+                'cancelled': 'ملغية',
+                'started': 'جارية'
+            };
+            return statusMap[status] || status;
+        }
+
+        async function acceptRide(rideId) {
+            try {
+                const response = await fetch('/api/driver/accept-ride', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ ride_id: rideId })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccessModal(result.message);
+                    loadDriverDashboard(); // Refresh dashboard
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ في قبول الرحلة');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        async function toggleDriverOnlineStatus() {
+            try {
+                const response = await fetch('/api/driver/toggle-online', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({})
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccessModal(result.message);
+                    loadDriverDashboard(); // Refresh dashboard
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ في تغيير الحالة');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        async function handleDriverLogout() {
+            try {
+                const response = await fetch('/api/driver/logout', {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    currentDriver = null;
+                    showScreen('authScreen');
+                    showSuccessModal(result.message);
+                } else {
+                    showErrorModal(result.error || 'حدث خطأ أثناء تسجيل الخروج');
+                }
+            } catch (error) {
+                showErrorModal('حدث خطأ في الاتصال بالخادم');
+            }
+        }
+
+        // Update navigation to include driver screens
+        function setupDriverNavigation() {
+            // Add click handler for driver registration option
+            const driverOption = document.querySelector('[onclick="showScreen(\'individualServiceScreen\')"]');
+            if (driverOption) {
+                const driverRegisterBtn = driverOption.parentElement.querySelector('.bg-cyan-50');
+                if (driverRegisterBtn) {
+                    driverRegisterBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        showScreen('driverRegistrationScreen');
+                    });
+                }
+            }
+        }
+
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Setup event listeners
+            setupAuthEventListeners();
+            setupRideBookingEventListeners();
+            setupShippingEventListeners();
+            setupDriverEventListeners();
+            setupDriverNavigation();
+            
+            // Setup OTP inputs
+            setupOTPInputs();
+            
+            // Setup back button
+            const backButtons = document.querySelectorAll('.back-btn');
+            backButtons.forEach(btn => {
+                btn.addEventListener('click', goBack);
+            });
+            
+            // Setup language toggle
+            const languageButtons = document.querySelectorAll('.language-btn');
+            languageButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const lang = btn.dataset.lang;
+                    setLanguage(lang);
+                });
+            });
+            
+            // Setup service selection
+            document.querySelector('[onclick="showScreen(\'individualServiceScreen\')"]')?.addEventListener('click', () => showScreen('individualServiceScreen'));
+            document.querySelector('[onclick="showScreen(\'cargoServiceScreen\')"]')?.addEventListener('click', () => showScreen('cargoServiceScreen'));
+            
+            // Setup individual service options
+            document.querySelector('[onclick="showScreen(\'rideBookingScreen\')"]')?.addEventListener('click', () => showScreen('rideBookingScreen'));
+            document.querySelector('[onclick="showScreen(\'driverRegistrationScreen\')"]')?.addEventListener('click', () => showScreen('driverRegistrationScreen'));
+            
+            // Setup cargo service options
+            document.querySelector('[onclick="showScreen(\'shippingTypeScreen\')"]')?.addEventListener('click', () => showScreen('shippingTypeScreen'));
+            
+            // Setup shipping type options
+            document.querySelector('[onclick="showScreen(\'localShippingScreen\')"]')?.addEventListener('click', () => showScreen('localShippingScreen'));
+            document.querySelector('[onclick="showScreen(\'internationalShippingScreen\')"]')?.addEventListener('click', () => showScreen('internationalShippingScreen'));
+            
+            // Initialize with loading screen
+            setTimeout(() => {
+                showScreen('authScreen');
+            }, 2000);
+        });
+
+        </script>
+    </body>
+    </html>
+
